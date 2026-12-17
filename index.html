@@ -21,9 +21,9 @@ p{margin:6px;font-size:14px}
 <div id="rank" hidden><h3>🏆 랭킹 TOP 10</h3><p id="rsrc"></p><h4>💎 보석 모드</h4><ol id="rl_gem" class="rl"></ol><h4>🍕 요리 모드</h4><ol id="rl_food" class="rl"></ol><button id="rclose">닫기</button></div>
 <div id="rmodal" hidden><div id="rcard"><button id="rx" aria-label="닫기">✕</button><p id="rpick"></p><canvas id="rb" width="312" height="408"></canvas><p id="rinfo"></p><button id="rok">닫기</button></div></div>
 <div id="cover" hidden><h3>일시 정지</h3><p id="pzt"></p><button id="resume">계속하기</button><br><button id="prestart">🔄 다시 시작</button><br><button id="home">🏠 메인 화면으로</button></div>
-<div id="game" hidden><button id="pause">⏸ 일시 정지</button><p id="top"></p><canvas id="c" width="312" height="408"></canvas><p id="msg"></p><p id="info"></p>
+<div id="game" hidden><button id="pause">⏸ 일시 정지</button><p id="top"></p><canvas id="c" width="312" height="408"></canvas><p id="msg"></p><p id="near" style="font-weight:bold"></p><p id="info"></p>
 <button id="del" hidden>돌 삭제</button> <button id="mix" hidden>3개 합체</button> <button id="go">준비</button> <button id="rank2" hidden>🏆 랭킹</button> <button id="testend" hidden>🧪 테스트: 지금 게임 끝내기</button>
-<p><button id="re"></button> <button id="tri" hidden></button> <span id="fus"></span> <button id="fast">속도 1배</button> <button id="help">조합표</button></p>
+<p><button id="re"></button> <span id="fus"></span> <button id="fast">속도 1배</button> <button id="help">조합표</button></p>
 <p id="tg"><button data-t="mid">보스</button> <button data-t="line">라인보스</button> <button data-t="mob">몹</button> <button id="all">전원 보스</button></p>
 <p id="rw" hidden><select id="pick"></select> <button id="get">보상 보석 넣기</button></p>
 <p id="book" hidden>2단: 같은 것 3개<br>폭풍(대공) = 진주+토파즈<br>북(공격력) = 루비+다이아<br>바람종(공속) = 사파이어+토파즈<br>저주석(받는 피해↑) = 에메랄드+흑요석<br>3단<br>태양석 = 루비2단+토파즈2단<br>빙하(라인) = 사파이어2단+에메랄드2단<br>심판(보스) = 다이아2단+흑요석2단<br>천공(공중) = 폭풍+진주2단<br>4단<br>절대영도(라인) = 빙하+저주석+사파이어2단+사파이어+에메랄드<br>종말(보스) = 심판+북+흑요석2단+다이아+흑요석<br>드래곤(공중) = 천공+폭풍+자수정2단+진주+토파즈</p></div>
@@ -83,18 +83,27 @@ $('c').onclick=e=>{
  rocks.clear();
  if(t){
   if(t.temp&&picks.length==5){if(t.used)return;
-   if(up!==null&&t.g==up&&!t.chosen&&!t.rare){picks.map(p=>cell[p]).filter(o=>o!=t&&o.g==up&&!o.used&&!o.rare&&!o.chosen).slice(0,2).forEach(o=>o.used=1);t.lv=2}
-   up=null;t.chosen=1;if(picks.filter(p=>cell[p].chosen).length==KEEP){finish();phase='ready'}}
+   if(canUp(t)){const m=mates(t);m.forEach(o=>o.used=1);t.lv=Math.min(4,m.length)}
+   up=null;t.chosen=1;if(picks.filter(p=>cell[p].chosen).length==KEEP||picks.every(p=>cell[p].chosen||cell[p].used)){finish();phase='ready'}}
   else if(!t.temp)sel=k;
  }else if(phase=='build'&&picks.length<5&&!fixed(a,b)){
   const d=draws();cell[k]={g:d,lv:1,cd:0,a,b,temp:1};if(typeof d=='object')Object.assign(cell[k],d);
   if(!path()){delete cell[k];return}
   picks.push(k);route=path()}
 };
-// 같은 것 3개가 뽑히면 2단 선택 가능 (자동 아님)
-let up=null;
-function triple(){if(picks.length<5)return null;const c=picks.map(k=>cell[k]).filter(o=>!o.used&&!o.rare&&!o.chosen&&!special(o.g));const t=c.find(o=>c.filter(x=>x.g==o.g).length>=3);return t?t.g:null}
-$('tri').onclick=()=>{up=up===null?triple():null};
+let up=null,bookHtml='';
+// 조합 안내: 조합식, 보유 현황
+const rules=()=>food?R.map(([o,n])=>[o,n.map(g=>[g,0])]):MIX;
+const owned=()=>Object.values(cell).filter(o=>!o.rock&&!o.temp);
+function have(need){const pool=owned();return need.map(([g,l])=>{const i=pool.findIndex(o=>o.g==g&&(!l||o.lv==l));if(i<0)return false;pool.splice(i,1);return true})}
+function useful(c){if(c.used||c.rock)return false;
+ if(!special(c.g)&&c.lv==1&&owned().filter(o=>o.g==c.g&&o.lv==1).length>=2)return true;
+ return rules().some(([,need])=>{const h=have(need);return need.some(([g,l],i)=>!h[i]&&g==c.g&&(!l||l==c.lv)&&h.some(Boolean))})}
+const nm=([g,l])=>G[g][0]+(l>1&&(food||g<7||g==10)?l+'단':'');
+function nearText(){const out=[];for(const [o,need] of rules()){const h=have(need),miss=need.filter((_,i)=>!h[i]);if(miss.length==1&&need.length>1)out.push(`${G[o][0]}까지 ${nm(miss[0])} 1개!`)}return out.slice(0,2).join(' · ')}
+function cards(){return '같은 것 3개 → 2단 (뽑기에서 4개 → 3단, 5개 → 4단)'+rules().map(([o,need])=>{const h=have(need);return `<div style="background:var(--card);border-radius:8px;padding:6px;margin:4px 0;text-align:left"><b>${G[o][0]}</b><br>`+need.map((n,i)=>`<span style="opacity:${h[i]?1:.55}"><span style="color:${G[n[0]][1]||'#f59e0b'}">●</span>${nm(n)} ${h[i]?'✅':'⬜'}</span>`).join(' + ')+'</div>'}).join('')}
+const mates=t=>picks.map(p=>cell[p]).filter(o=>o!=t&&o.g==t.g&&!o.used&&!o.rare&&!o.chosen);
+const canUp=t=>t.temp&&picks.length==5&&!t.used&&!t.chosen&&!t.rare&&!special(t.g)&&mates(t).length>=2;
 function aimAt(t,v){if(t.tg==v)return;t.tg=v;t.cd=Math.max(t.cd,.5);t.ramp=0}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=cell[sel];if(t&&!t.rock)aimAt(t,b.dataset.t)});
 $('all').onclick=()=>{for(const k in cell)if(!cell[k].rock)aimAt(cell[k],'mid')};
@@ -191,6 +200,10 @@ CP.forEach(([a,b],i)=>{x.fillStyle='#14b8a633';x.fillRect(a*S+1,b*S+1,22,22);x.s
   if(t.temp||k==sel){x.strokeStyle=k==sel||t.chosen?'#e8a317':'#888';x.lineWidth=2;x.strokeRect(a*S+1,b*S+1,22,22)}}
  for(const t of Object.values(cell))if(!food&&!t.rock&&t.g>=16){x.strokeStyle='#facc15';x.lineWidth=3;x.beginPath();x.arc(px(t.a),px(t.b),12,0,7);x.stroke()}
  if(box){x.strokeStyle='#e5484d';x.lineWidth=1;x.strokeRect(box[0],box[1],box[2]-box[0],box[3]-box[1])}
+ const glow=.35+.65*Math.abs(Math.sin(performance.now()/220));
+ if(editing())for(const t of Object.values(cell)){if(t.rock)continue;
+  if(t.temp?canUp(t):(recipe(t).length||(t.lv<2&&!special(t.g)&&same(t).length>=3))){x.globalAlpha=glow;x.strokeStyle='#facc15';x.lineWidth=3;x.beginPath();x.arc(px(t.a),px(t.b),13,0,7);x.stroke();x.globalAlpha=1}
+  if(t.temp&&useful(t)){x.font='12px sans-serif';x.textAlign='center';x.fillStyle='#000';x.fillText('⭐',px(t.a)+9,px(t.b)-5)}}
  for(const m of mob){dot(px(m.x),px(m.y),m.line?11:7,m.air?'#38bdf8':m.line?'#dc2626':m.pt>0?'#15803d':'#c2410c');x.fillStyle='#22a06b';x.fillRect(px(m.x)-8,px(m.y)-12,16*Math.max(0,m.h/m.m),3)}
  if(food)for(const m of mob){x.font='15px sans-serif';x.textAlign='center';x.fillStyle='#000';x.fillText(m.air?'🎈':m.line?'😠':'😋',px(m.x),px(m.y)+5)}
  if(flash>0){x.fillStyle='rgba(250,204,21,.35)';x.fillRect(0,0,312,408);text(food?'🎂 대박! 황금케이크':'✨ 대박! 상위 타워',156,100,'#b45309')}
@@ -240,7 +253,9 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(p){$('pzt').textContent=pz?'':'다른 플레이어가 멈췄어요';return requestAnimationFrame(loop)}
  if(!$('game').hidden&&editing()&&(bt-=dt)<=0)go();
  for(let i=0;i<fast;i++)step(dt);
- flash-=dt;shots=shots.filter(s=>(s.l-=dt)>0);draw();
+ flash-=dt;$('near').textContent=editing()?nearText():'';
+ if(!$('book').hidden){const h=cards();if(h!==bookHtml){$('book').innerHTML=bookHtml=h}}else bookHtml='';
+ shots=shots.filter(s=>(s.l-=dt)>0);draw();
  $('top').textContent=`${myName} · 라운드 ${wave} · 생명 ${lives} · `+(room?`${players().map(p=>p.nm||'?').join(', ')} · 방 ${joinedCode}`:'혼자 모드');
  $('msg').textContent={build:picks.length<5?`빈칸 5곳을 눌러 뽑기 (${picks.length}/5)`:`남길 것 ${KEEP}개를 누르세요`,ready:'다 됐으면 바로 시작',wait:'다른 플레이어를 기다리는 중…',fight:bossHp>0?`보스! 필요 화력 초당 ${Math.ceil(bossHp/Math.max(1,bossT))}`:'방어 중',over:why||'게임 종료'}[phase]+(editing()?` · ⏱ ${Math.max(0,Math.ceil(bt))}초`:'')+(phase!='over'&&phase!='fight'&&isAir(wave+1)?' · ✈ 이번은 공중!':editing()&&isAir(wave+2)?' · 다음 다음은 공중':'');
  $('msg').style.color=editing()&&bt<=10?'#e5484d':'';
@@ -249,7 +264,6 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  $('info').textContent=rocks.size?`돌 ${rocks.size}개 선택`:!t?'돌이나 타워를 누르면 정보가 보여요':t.rock?'돌':`${G[t.g][0]} ${tier(t.g,t.lv)} · ${G[t.g][6]} · 대상: ${{mid:'보스',line:'라인보스',mob:'몹'}[t.tg||'mob']}`;
  $('del').hidden=!(editing()&&rocks.size);$('del').textContent=`돌 삭제 ${rocks.size}`;
  $('mix').hidden=!(editing()&&t&&!t.rock&&t.lv<2&&!special(t.g)&&same(t).length>=3);
-const tg=phase=='build'?triple():null;if(tg===null)up=null;$('tri').hidden=tg===null;if(tg!==null)$('tri').textContent=up===null?`${G[tg][0]} 2단 만들기`:`2단을 놓을 ${G[tg][0]} 누르기 (취소)`;
  const list=editing()?recipe(t):[],sig=list.map(f=>f.join()).join('|')+sel;
  if($('fus').dataset?.sig!==sig){$('fus').innerHTML='';if($('fus').dataset)$('fus').dataset.sig=sig;for(const f of list){const b=document.createElement('button');b.textContent=G[f[0]][0]+' 조합';b.onclick=()=>{if(!editing()||cell[sel]!==t)return;for(const k of f.slice(1))cell[k]={rock:1};t.g=f[0];t.lv=1;t.tg=aim(t.g)};$('fus').append(b)}}
  $('tg').hidden=!t||t.rock;$('rw').hidden=!(editing()&&token&&rocks.size);
