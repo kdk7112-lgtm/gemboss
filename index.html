@@ -22,7 +22,7 @@ p{margin:6px;font-size:14px}
 <div id="rmodal" hidden><div id="rcard"><button id="rx" aria-label="닫기">✕</button><p id="rpick"></p><canvas id="rb" width="312" height="408"></canvas><p id="rinfo"></p><button id="rok">닫기</button></div></div>
 <div id="cover" hidden><h3>일시 정지</h3><p id="pzt"></p><button id="resume">계속하기</button><br><button id="prestart">🔄 다시 시작</button><br><button id="home">🏠 메인 화면으로</button></div>
 <div id="game" hidden><button id="pause">⏸ 일시 정지</button><p id="top"></p><canvas id="c" width="312" height="408"></canvas><p id="msg"></p><p id="near" style="font-weight:bold"></p><p id="info"></p>
-<button id="del" hidden>돌 삭제</button> <button id="mix" hidden>3개 합체</button> <button id="go">준비</button> <button id="rank2" hidden>🏆 랭킹</button> <button id="testend" hidden>🧪 테스트: 지금 게임 끝내기</button>
+<button id="sw" hidden></button> <button id="del" hidden>돌 삭제</button> <button id="mix" hidden>3개 합체</button> <button id="go">준비</button> <button id="rank2" hidden>🏆 랭킹</button> <button id="testend" hidden>🧪 테스트: 지금 게임 끝내기</button>
 <p><button id="re"></button> <span id="fus"></span> <button id="fast">속도 1배</button> <button id="help">조합표</button></p>
 <p id="tg"><button data-t="mid">보스</button> <button data-t="line">라인보스</button> <button data-t="mob">몹</button> <button id="all">전원 보스</button></p>
 <p id="rw" hidden><select id="pick"></select> <button id="get">보상 보석 넣기</button></p>
@@ -75,6 +75,7 @@ $('c').onclick=e=>{
  const r=$('c').getBoundingClientRect(),fx=(e.clientX-r.left)*312/r.width/S,fy=(e.clientY-r.top)*408/r.height/S,a=Math.floor(fx),b=Math.floor(fy),k=key(a,b);
  if(a<0||a>=W||b<0||b>=H||phase=='over')return;
  const t=cell[k],s0=cell[sel];
+ if(swapping){swapping=false;if(editing()&&t?.rock&&s0&&!s0.rock&&!s0.temp){const [a0,b0]=sel.split(',').map(Number);cell[sel]={rock:1};s0.a=a;s0.b=b;cell[k]=s0;sel=k;swaps--;route=path()}return}
  if(s0&&!s0.rock){
   if(bossHp>0&&Math.abs(a-BX)<2&&Math.abs(b-BY)<2){aimAt(s0,'mid');return}
   if(mob.some(m=>m.line&&Math.hypot(m.x+.5-fx,m.y+.5-fy)<1.2)){aimAt(s0,'line');return}}
@@ -92,7 +93,7 @@ $('c').onclick=e=>{
   picks.push(k);route=path()}
 };
 const BR=3.5;
-let up=null,bookHtml='';
+let swaps=2,swapping=false,up=null,bookHtml='';
 // 조합 안내: 조합식, 보유 현황
 const rules=()=>food?R.map(([o,n])=>[o,n.map(g=>[g,0])]):MIX;
 const owned=()=>Object.values(cell).filter(o=>!o.rock&&!o.temp);
@@ -102,7 +103,7 @@ function useful(c){if(c.used||c.rock)return false;
  return rules().some(([,need])=>{const h=have(need);return need.some(([g,l],i)=>!h[i]&&g==c.g&&(!l||l==c.lv)&&h.some(Boolean))})}
 const nm=([g,l])=>G[g][0]+(l>1&&(food||g<7||g==10)?l+'단':'');
 function nearText(){const out=[];for(const [o,need] of rules()){const h=have(need),miss=need.filter((_,i)=>!h[i]);if(miss.length==1&&need.length>1)out.push(`${G[o][0]}까지 ${nm(miss[0])} 1개!`)}return out.slice(0,2).join(' · ')}
-function cards(){return '같은 것 3개 → 2단 (뽑기에서 4개 → 3단, 5개 → 4단)'+rules().map(([o,need])=>{const h=have(need);return `<div style="background:var(--card);border-radius:8px;padding:6px;margin:4px 0;text-align:left"><b>${G[o][0]}</b><br>`+need.map((n,i)=>`<span style="opacity:${h[i]?1:.55}"><span style="color:${G[n[0]][1]||'#f59e0b'}">●</span>${nm(n)} ${h[i]?'✅':'⬜'}</span>`).join(' + ')+'</div>'}).join('')}
+function cards(){return '같은 것 3개 → 2단 (뽑기에서 4개 → 3단, 5개 → 4단)'+rules().map(([o,need])=>{const h=have(need);return `<div style="background:var(--card);border-radius:8px;padding:6px;margin:4px 0;text-align:left"><b>${G[o][0]}</b> <small style="opacity:.8">${G[o][6].replace(/^[0-9]단[^:]*:? ?/,'')}</small><br>`+need.map((n,i)=>`<span style="opacity:${h[i]?1:.55}"><span style="color:${G[n[0]][1]||'#f59e0b'}">●</span>${nm(n)} ${h[i]?'✅':'⬜'}</span>`).join(' + ')+'</div>'}).join('')}
 const mates=t=>picks.map(p=>cell[p]).filter(o=>o!=t&&o.g==t.g&&!o.used&&!o.rare&&!o.chosen);
 const canUp=t=>t.temp&&picks.length==5&&!t.used&&!t.chosen&&!t.rare&&!special(t.g)&&mates(t).length>=2;
 function aimAt(t,v){if(t.tg==v)return;t.tg=v;t.cd=Math.max(t.cd,.5);t.ramp=0}
@@ -131,13 +132,14 @@ function draws(){if(!food){const v=Math.random();
  for(const [g,p] of [[11,.5],[10,3],[9,3],[8,4],[7,4]]){acc+=p*k;if(v<acc){since=0;if(g==11)flash=1.5;return g}}
  since++;return roll()}
 $('get').onclick=()=>{const k=[...rocks][0];if(!editing()||!token||!cell[k]?.rock)return;const g=+$('pick').value,[a,b]=k.split(',').map(Number);cell[k]={g,lv:1,cd:0,a,b,tg:aim(g)};rocks.clear();token--};
+$('sw').onclick=()=>{swapping=!swapping};
 $('del').onclick=()=>{if(!editing())return;for(const k of rocks)if(cell[k]?.rock)delete cell[k];rocks.clear();route=path()};
 $('mix').onclick=()=>{const t=cell[sel];if(!editing()||!t||t.rock||t.lv>=2||special(t.g))return;
  const o=same(t).filter(k=>k!=sel).slice(0,2);if(o.length<2)return;
  for(const k of o)cell[k]={rock:1};t.lv++};
-function finish(){up=null;for(const p of picks){const c=cell[p];if(c.chosen){delete c.temp;c.tg=aim(c.g)}else cell[p]={rock:1}}picks=[]}
+function finish(){up=null;swapping=false;for(const p of picks){const c=cell[p];if(c.chosen){delete c.temp;c.tg=aim(c.g)}else cell[p]={rock:1}}picks=[]}
 function go(){rocks.clear();finish();ready=wave+1;phase='wait';sel=null;send()}
-function restart(){rocks.clear();saved=false;cell={};picks=[];sel=null;mob=[];shots=[];wave=0;ready=0;lives=30;phase='build';spawn=0;st=0;bossHp=0;bossMax=0;bossT=0;dmg=0;why='';bt=30;rerolls=2;token=0;since=0;flash=0;route=path();send()}
+function restart(){swaps=2;swapping=false;rocks.clear();saved=false;cell={};picks=[];sel=null;mob=[];shots=[];wave=0;ready=0;lives=30;phase='build';spawn=0;st=0;bossHp=0;bossMax=0;bossT=0;dmg=0;why='';bt=30;rerolls=2;token=0;since=0;flash=0;route=path();send()}
 $('go').onclick=()=>{if(phase=='ready')go();else if(phase=='over')restart()};
 const paused=()=>pz||players().some(p=>p.pz);
 function setPause(v){pz=v;send()}
@@ -215,7 +217,7 @@ CP.forEach(([a,b],i)=>{x.fillStyle='#14b8a633';x.fillRect(a*S+1,b*S+1,22,22);x.s
 let supa=null,saved=false,live=null,lastSel=null;
 try{if(SUPA_URL&&SUPA_KEY&&window.supabase)supa=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(e){supa=null}
 const localRanks=()=>{try{return JSON.parse(localStorage.getItem('gemdef:ranks')||'[]')}catch(e){return []}};
-const top10=l=>l.slice().sort((p,q)=>q.score-p.score||(p.at||0)-(q.at||0)).slice(0,10);
+const top10=(l,n=10)=>{const seen=new Set();return l.slice().sort((p,q)=>q.score-p.score||(p.at||Date.parse(p.created_at)||0)-(q.at||Date.parse(q.created_at)||0)).filter(r=>{const k=String(r.name).trim().toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,n)};
 function saveRank(){if(saved)return;saved=true;
  const rocks=[],gems=[];for(const k in cell){const t=cell[k],[a,b]=k.split(',').map(Number);if(t.temp)continue;if(t.rock)rocks.push(a*17+b);else gems.push([a,b,t.g,t.lv])}
  const rec={name:String(myName).slice(0,10),mode:food?'food':'gem',score:Math.max(0,wave-1),players:room?players().map(p=>String(p.nm||'?').slice(0,10)):[String(myName).slice(0,10)],rocks,gems};
@@ -240,8 +242,8 @@ function fillList(m,rows){const ol=$('rl_'+m);ol.textContent='';if(!rows.length)
   ol.appendChild(li)})}
 async function loadRanks(){
  if(!supa){$('rsrc').textContent='이 기기 기록';for(const m of ['gem','food'])fillList(m,top10(localRanks().filter(r=>r.mode==m)));return}
- try{const res=await Promise.all(['gem','food'].map(m=>supa.from('ranks').select('*').eq('mode',m).order('score',{ascending:false}).order('created_at',{ascending:true}).limit(10)));
-  if(res.some(x=>x.error))throw 0;$('rsrc').textContent='🟢 실시간 온라인 랭킹';res.forEach((x,i)=>fillList(['gem','food'][i],x.data||[]))}
+ try{const res=await Promise.all(['gem','food'].map(m=>supa.from('ranks').select('*').eq('mode',m).order('score',{ascending:false}).order('created_at',{ascending:true}).limit(300)));
+  if(res.some(x=>x.error))throw 0;$('rsrc').textContent='🟢 실시간 온라인 랭킹';res.forEach((x,i)=>fillList(['gem','food'][i],top10(x.data||[])))}
  catch(e){$('rsrc').textContent='온라인 랭킹을 못 불러와서 이 기기 기록을 보여줘요';for(const m of ['gem','food'])fillList(m,top10(localRanks().filter(r=>r.mode==m)))}}
 function showRank(){$('rank').hidden=false;$('rmodal').hidden=true;$('rsrc').textContent='불러오는 중…';loadRanks();
  if(supa&&!live)try{live=supa.channel('ranks-live').on('postgres_changes',{event:'*',schema:'public',table:'ranks'},()=>{if(!$('rank').hidden)loadRanks()}).subscribe()}catch(e){}}
@@ -255,7 +257,8 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  if(p){$('pzt').textContent=pz?'':'다른 플레이어가 멈췄어요';return requestAnimationFrame(loop)}
  if(!$('game').hidden&&editing()&&(bt-=dt)<=0)go();
  for(let i=0;i<fast;i++)step(dt);
- flash-=dt;$('near').textContent=editing()?nearText():'';
+ flash-=dt;const sw=cell[sel];if(!editing()||!sw||sw.rock||sw.temp||!swaps){swapping=false;$('sw').hidden=true}else{$('sw').hidden=false;$('sw').textContent=swapping?'바꿀 돌을 누르세요 (취소)':`자리 바꾸기 ${swaps}`}
+ $('near').textContent=editing()?nearText():'';
  if(!$('book').hidden){const h=cards();if(h!==bookHtml){$('book').innerHTML=bookHtml=h}}else bookHtml='';
  shots=shots.filter(s=>(s.l-=dt)>0);draw();
  $('top').textContent=`${myName} · 라운드 ${wave} · 생명 ${lives} · `+(room?`${players().map(p=>p.nm||'?').join(', ')} · 방 ${joinedCode}`:'혼자 모드');
