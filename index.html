@@ -242,7 +242,8 @@ function fillList(m,rows){const ol=$('rl_'+m);ol.textContent='';if(!rows.length)
   ol.appendChild(li)})}
 async function loadRanks(){
  if(!supa){$('rsrc').textContent='이 기기 기록';for(const m of ['gem','food'])fillList(m,top10(localRanks().filter(r=>r.mode==m)));return}
- try{const res=await Promise.all(['gem','food'].map(m=>supa.from('ranks').select('*').eq('mode',m).order('score',{ascending:false}).order('created_at',{ascending:true}).limit(300)));
+ try{const more=async m=>{let rows=[];for(let p=0;p<15;p++){const r=await supa.from('ranks').select('*').eq('mode',m).order('score',{ascending:false}).order('created_at',{ascending:true}).range(p*200,p*200+199);if(r.error)return r;rows=rows.concat(r.data||[]);if((r.data||[]).length<200||top10(rows,10).length>=10)break}return {data:rows}};
+  const res=await Promise.all(['gem','food'].map(more));
   if(res.some(x=>x.error))throw 0;$('rsrc').textContent='🟢 실시간 온라인 랭킹';res.forEach((x,i)=>fillList(['gem','food'][i],top10(x.data||[])))}
  catch(e){$('rsrc').textContent='온라인 랭킹을 못 불러와서 이 기기 기록을 보여줘요';for(const m of ['gem','food'])fillList(m,top10(localRanks().filter(r=>r.mode==m)))}}
 function showRank(){$('rank').hidden=false;$('rmodal').hidden=true;$('rsrc').textContent='불러오는 중…';loadRanks();
