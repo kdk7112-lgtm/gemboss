@@ -35,7 +35,7 @@ const $=id=>document.getElementById(id),x=$('c').getContext('2d'),S=24,W=13,H=17
 // 이름, 색, 공격력, 사거리, 공격간격, 특성, 설명
 const G=[['루비','#e5484d',14,2.2,.8,'fire','화염: 짧은 사거리, 강한 불 피해'],['사파이어','#3b82f6',4,4,.6,'slow','둔화: 지상·공중 적을 느리게'],['다이아','#7dd3fc',50,4,1.6,'one','저격: 한 마리에게 강한 피해'],['에메랄드','#22a06b',3,4,.9,'poison','중독: 3초 동안 지속 피해'],['토파즈','#e8a317',9,3.5,.8,'chain','연쇄: 3마리 동시 공격'],['자수정','#9b5de5',16,7,1.2,'far','장거리: 아주 먼 곳까지 공격'],['흑요석','#444b5a',10,4.5,.8,'boss','보스 사냥: 보스에게 3배'],
 ['태양석','#f97316',260,4.5,.8,'sun','3단: 광역 화염'],['빙하','#67e8f9',350,6,.4,'ice','3단 라인 특화: 둔화·받는 피해 +50%'],['심판','#be185d',500,6,.9,'judge','3단 보스 특화: 오래 때릴수록 강해짐'],['진주','#e7e5e4',75,6,.7,'air','대공 전용: 지상 공격 불가'],
-['폭풍','#0ea5e9',400,6,.6,'air','2단 대공 전용: 강력'],['북','#b45309',0,3,1,'buff','2단 버프: 주변 공격력 증가'],['바람종','#84cc16',0,3,1,'buff','2단 버프: 주변 공속 증가'],['저주석','#7e22ce',0,3,1,'buff','2단 버프: 주변 적이 받는 피해 증가'],['천공','#1d4ed8',1800,9,.5,'air','3단 공중 특화'],
+['폭풍','#0ea5e9',400,6,.6,'air','2단 대공 전용: 강력'],['북','#b45309',0,3,1,'buff','2단 버프: 범위 안 공격력 2배'],['바람종','#84cc16',0,3,1,'buff','2단 버프: 범위 안 공속 2배'],['저주석','#7e22ce',0,3,1,'buff','2단 버프: 범위 안 적이 받는 피해 2배'],['천공','#1d4ed8',1800,9,.5,'air','3단 공중 특화'],
 ['절대영도','#a5f3fc',1800,8,.35,'ice','4단 라인 특화: 둔화·받는 피해 +50%'],['종말','#7f1d1d',2800,8,.8,'judge','4단 보스 특화: 오래 때릴수록 강해짐'],['드래곤','#dc2626',7000,12,.4,'air','4단 공중 특화']];
 let POOL=[0,1,2,3,4,5,6,10],roll=()=>POOL[Math.random()*POOL.length|0],isAir=w=>w%10==7,special=g=>g>6&&g!=10,food=false,B={spd:13,atk:12,weak:14},rocks=new Set(),KEEP=1,flash=0,since=0;
 let bt=30,pz=false,pzLeft=30,uses=2;
@@ -91,6 +91,7 @@ $('c').onclick=e=>{
   if(!path()){delete cell[k];return}
   picks.push(k);route=path()}
 };
+const BR=3.5;
 let up=null,bookHtml='';
 // 조합 안내: 조합식, 보유 현황
 const rules=()=>food?R.map(([o,n])=>[o,n.map(g=>[g,0])]):MIX;
@@ -113,7 +114,7 @@ $('help').onclick=()=>$('book').hidden=!$('book').hidden;
 
 // 요리 모드: 이름, 색, 공격력, 사거리, 간격, 특성, 설명, 그림
 const F=[['햄','',12,3.5,.8,'one','단일 공격','🍖'],['치즈','',4,4,.6,'slow','끈적 둔화','🧀'],['빵','',8,3.5,.9,'splash','광역','🍞'],['밥','',10,6,1,'far','장거리, 공중 50%','🍚'],['육수','',3,4,.9,'poison','뜨거운 지속 피해','🍲'],['소스','',7,3.5,.8,'chain','3명 연쇄','🥫'],['팝콘','',70,6,.7,'air','공중 전용','🍿'],
-['콜라','',0,3,1,'buff','버프: 주변 공속 증가','🥤'],['커피','',0,3,1,'buff','버프: 주변 공격력 증가','☕'],['레몬에이드','',0,3,1,'buff','버프: 주변 손님 방어 깎기','🍋'],['아이스크림','',0,3,1,'buff','버프: 주변 손님 둔화','🍦'],['황금케이크','',0,3,1,'buff','대박! 전체 공격력 1.5배','🎂'],
+['콜라','',0,3,1,'buff','버프: 범위 안 공속 2배','🥤'],['커피','',0,3,1,'buff','버프: 범위 안 공격력 2배','☕'],['레몬에이드','',0,3,1,'buff','버프: 범위 안 손님 받는 피해 2배','🍋'],['아이스크림','',0,3,1,'buff','버프: 범위 안 손님 크게 둔화','🍦'],['황금케이크','',0,3,1,'buff','대박! 전체 공격력 2배','🎂'],
 ['피자','',80,5,.8,'splash','강한 광역','🍕'],['부대찌개','',120,5.5,1,'judge','보스 특화','🥘'],['김밥','',40,5,.6,'chain','빠른 연쇄','🍙'],['리조또','',50,5,.5,'ice','라인보스 특화','🍛'],['피자세트','',220,6,.7,'splash','3단 광역','🍱'],['잔칫상','',600,8,.6,'chain','4단 최종 요리','🍽️']];
 const R=[[12,[0,1,2]],[13,[0,2,4,5]],[14,[3,0]],[15,[3,1,4]],[16,[12,7]],[17,[16,13]]];
 const G0=G.slice(),POOL0=POOL.slice(),special0=special,aim0=aim,recipe0=recipe,book0=$('book').innerHTML;
@@ -150,8 +151,8 @@ function start(){wave=ready;phase='fight';spawn=9;st=0;dmg=0;const n=players().l
  bossMax=wave%5?0:Math.round(1250*Math.pow(wave/5,1.8)*n*(1+.1*(n-1)));bossHp=bossMax;bossT=60;send()}
 function hit(t){
  const [,col0,base,rg0,cd0,type]=G[t.g],col=col0||'#f59e0b';if(type=='buff')return;
- const has=(g,far)=>g!=null&&Object.values(cell).some(o=>o.g==g&&!o.temp&&!o.rock&&(far||Math.hypot(o.a-t.a,o.b-t.b)<=3));
- const cd=cd0*(has(B.spd)?.7:1),atk=base*Math.pow(4.5,t.lv-1)*(has(B.atk)?1.3:1)*(has(B.all,1)?1.5:1),rg=rg0+(t.lv-1)*.5;
+ const has=(g,far)=>g!=null&&Object.values(cell).some(o=>o.g==g&&!o.temp&&!o.rock&&(far||Math.hypot(o.a-t.a,o.b-t.b)<=BR));
+ const cd=cd0*(has(B.spd)?.5:1),atk=base*Math.pow(4.5,t.lv-1)*(has(B.atk)?2:1)*(has(B.all,1)?2:1),rg=rg0+(t.lv-1)*.5;
  const can=o=>o.air?type=='air'||type=='far'||type=='slow'||type=='ice':type!='air';
  const near=mob.filter(m=>m.h>0&&can(m)&&Math.hypot(m.x-t.a,m.y-t.b)<=rg);
  const boss=type!='air'&&bossHp>0&&Math.hypot(BX-t.a,BY-t.b)-1.5<=rg,line=near.find(m=>m.line);
@@ -162,19 +163,19 @@ function hit(t){
   dmg+=atk*(type=='boss'?3:type=='poison'?4:type=='judge'?1.5+t.ramp:1);shot([BX,BY])
  }else if(m){t.ramp=0;
   const list=type=='chain'?near.slice(0,3):type=='splash'||type=='sun'?mob.filter(o=>can(o)&&Math.hypot(o.x-m.x,o.y-m.y)<=1.6):[m];
-  for(const o of list){o.h-=atk*(o.air&&type=='far'?.5:1)*(type=='boss'||type=='judge'?.2:1)*(o.weak>0?1.5:1);if(type=='slow'||type=='ice')o.slow=1.5;if(type=='fire'||type=='sun'){o.pt=3;o.pd=Math.max(o.pd||0,atk*1.5)}if(type=='ice')o.weak=2;if(type=='poison'){o.pt=3;o.pd=Math.max(o.pd||0,atk*3)}shot([o.x,o.y])}
+  for(const o of list){o.h-=atk*(o.air&&type=='far'?.5:1)*(type=='boss'||type=='judge'?.2:1)*(o.curse>0?2:o.weak>0?1.5:1);if(type=='slow'||type=='ice')o.slow=1.5;if(type=='fire'||type=='sun'){o.pt=3;o.pd=Math.max(o.pd||0,atk*1.5)}if(type=='ice')o.weak=2;if(type=='poison'){o.pt=3;o.pd=Math.max(o.pd||0,atk*3)}shot([o.x,o.y])}
  }else return;
  t.cd=cd}
 let sync=0,last=performance.now();
 function step(dt){
  if(phase=='wait'&&players().filter(p=>p.hp>0).every(p=>clean(p.r)>=ready))start();
  if(phase!='fight')return;
- st-=dt;if(spawn&&st<=0){const line=spawn==1,h=8.5*wave*Math.pow(1.19,wave-1)*(line?6:1)*(isAir(wave)?(wave==7?.35:.7):1),air=isAir(wave);mob.push({air,path:air?CP:route,i:0,x:0,y:0,h,m:h,slow:0,line});spawn--;st=spawn==1?1.6:.6}
+ st-=dt;if(spawn&&st<=0){const line=spawn==1,h=8.5*wave*Math.pow(1.19,Math.min(wave,30)-1)*Math.pow(1.08,Math.max(0,wave-30))*(line?6:1)*(isAir(wave)?(wave==7?.35:.7):1),air=isAir(wave);mob.push({air,path:air?CP:route,i:0,x:0,y:0,h,m:h,slow:0,line});spawn--;st=spawn==1?1.6:.6}
  for(const m of mob){if(m.pt>0){m.pt-=dt;m.h-=m.pd*dt}
   const t=m.path[m.i+1];if(!t){lives-=m.line?5:1;m.h=0;continue}
-  const v=(m.slow>0?.6:1)*(wave<=10?5.3:3.8)*(m.line?.75:1)*dt;m.slow-=dt;m.weak-=dt;const dx=t[0]-m.x,dy=t[1]-m.y,d=Math.hypot(dx,dy);
+  const v=(m.chill>0?.45:m.slow>0?.6:1)*(wave<=10?5.3:3.8)*(m.line?.75:1)*dt;m.slow-=dt;m.weak-=dt;m.curse-=dt;m.chill-=dt;const dx=t[0]-m.x,dy=t[1]-m.y,d=Math.hypot(dx,dy);
   if(d<=v){m.x=t[0];m.y=t[1];m.i++}else{m.x+=dx/d*v;m.y+=dy/d*v}}
- for(const t of Object.values(cell))if(!t.temp&&!t.rock&&(t.g==B.weak||t.g==B.slow))for(const m of mob)if(Math.hypot(m.x-t.a,m.y-t.b)<=3){if(t.g==B.weak)m.weak=.2;else m.slow=.2}
+ for(const t of Object.values(cell))if(!t.temp&&!t.rock&&(t.g==B.weak||t.g==B.slow))for(const m of mob)if(Math.hypot(m.x-t.a,m.y-t.b)<=BR){if(t.g==B.weak)m.curse=.2;else m.chill=.2}
  for(const k in cell){const t=cell[k];if(!t.rock&&(t.cd-=dt)<=0)hit(t)}
  mob=mob.filter(m=>m.h>0);
  if(bossMax){const total=players().reduce((s,p)=>s+(p.bw==wave?clean(p.d):0),0);bossHp=Math.max(0,bossMax-Math.max(total,dmg));
@@ -204,6 +205,7 @@ CP.forEach(([a,b],i)=>{x.fillStyle='#14b8a633';x.fillRect(a*S+1,b*S+1,22,22);x.s
  if(editing())for(const t of Object.values(cell)){if(t.rock)continue;
   if(t.temp?canUp(t):(recipe(t).length||(t.lv<2&&!special(t.g)&&same(t).length>=3))){x.globalAlpha=glow;x.strokeStyle='#facc15';x.lineWidth=3;x.beginPath();x.arc(px(t.a),px(t.b),13,0,7);x.stroke();x.globalAlpha=1}
   if(t.temp&&useful(t)){x.font='12px sans-serif';x.textAlign='center';x.fillStyle='#000';x.fillText('⭐',px(t.a)+9,px(t.b)-5)}}
+ for(const k in cell){const t=cell[k];if(t.rock||G[t.g][5]!='buff')continue;x.strokeStyle=G[t.g][1]||'#f59e0b';x.lineWidth=k==sel?2:1;x.globalAlpha=k==sel||t.temp?.9:.35;x.beginPath();x.arc(px(t.a),px(t.b),BR*S,0,7);x.stroke();x.globalAlpha=1}
  for(const m of mob){dot(px(m.x),px(m.y),m.line?11:7,m.air?'#38bdf8':m.line?'#dc2626':m.pt>0?'#15803d':'#c2410c');x.fillStyle='#22a06b';x.fillRect(px(m.x)-8,px(m.y)-12,16*Math.max(0,m.h/m.m),3)}
  if(food)for(const m of mob){x.font='15px sans-serif';x.textAlign='center';x.fillStyle='#000';x.fillText(m.air?'🎈':m.line?'😠':'😋',px(m.x),px(m.y)+5)}
  if(flash>0){x.fillStyle='rgba(250,204,21,.35)';x.fillRect(0,0,312,408);text(food?'🎂 대박! 황금케이크':'✨ 대박! 상위 타워',156,100,'#b45309')}
