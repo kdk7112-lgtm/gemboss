@@ -314,9 +314,11 @@ $('c').onclick=e=>{
   cell[k]={g:rwG,lv:1,cd:0,a,b,tg:aim(rwG)};
   if(!t&&!path()){delete cell[k];deny=1.4;denyAt=[a,b];denyMsg='⛔ 길을 완전히 막을 수는 없어요';return}
   rocks.clear();lastRock=null;token--;rwG=null;route=path();sfx('place');buzz(12);return}
- sel=null;
+ const had=s0&&!s0.rock;sel=null;
+ if(had&&!(t&&!t.rock&&!t.temp))return;
  if(t?.rock){if(phase=='build'&&picks.length<5&&!rocks.size){const d=draws();cell[k]={g:d,lv:1,cd:0,a,b,temp:1};if(typeof d=='object')Object.assign(cell[k],d);picks.push(k);route=path();sfx('place');buzz(12);return}
   if(rocks.has(k)){rocks.delete(k);lastRock=null}else{rocks.add(k);lastRock=k}return}
+ if(rocks.size&&!t){rocks.clear();lastRock=null;return}
  rocks.clear();
  if(t){
   if(t.temp&&picks.length==5){if(t.used)return;
@@ -397,8 +399,9 @@ $('prestart').onclick=()=>{restart();pz=false;send()};
 $('home').onclick=()=>{const r=room;pz=false;send();room=null;joinedCode='';try{r?.leave()?.catch?.(()=>{})}catch(e){}
  food=false;B={spd:13,atk:12,weak:14};KEEP=1;G.splice(0,G.length,...G0);POOL=[...POOL0];special=special0;aim=aim0;recipe=recipe0;$('book').innerHTML=book0;$('pick').innerHTML='';
  restart();uses=2;fast=1;$('fast').textContent='속도 1배';$('book').hidden=true;$('join').disabled=false;$('game').hidden=true;$('lobby').hidden=false;document.body.className='st2'};
+const mobHp=w=>8.5*w*Math.pow(1.19,Math.min(w,30)-1)*Math.pow(1.08,Math.max(0,Math.min(w,60)-30))*Math.pow(1.06,Math.max(0,w-60));
 function start(){wave=ready;phase='fight';spawn=9;st=0;dmg=0;const n=players().length;
- bossMax=wave%5?0:Math.round(1250*Math.pow(wave/5,1.8)*n*(1+.1*(n-1)));bossHp=bossMax;bossT=60;send()}
+ bossMax=wave%5?0:Math.round(Math.max(1250*Math.pow(wave/5,1.8),mobHp(wave)*6)*n*(1+.1*(n-1)));bossHp=bossMax;bossT=60;send()}
 function hit(t){
  const [,col0,base,rg0,cd0,type]=G[t.g],col=col0||'#f59e0b';if(type=='buff')return;
  const has=(g,far)=>g!=null&&Object.values(cell).some(o=>o.g==g&&!o.temp&&!o.rock&&(far||Math.hypot(o.a-t.a,o.b-t.b)<=BR));
@@ -422,7 +425,7 @@ let sync=0,last=performance.now();
 function step(dt){
  if(phase=='wait'&&players().filter(p=>p.hp>0).every(p=>clean(p.r)>=ready))start();
  if(phase!='fight')return;
- st-=dt;if(spawn&&st<=0){const line=spawn==1,h=8.5*wave*Math.pow(1.19,Math.min(wave,30)-1)*Math.pow(1.08,Math.max(0,wave-30))*(line?6:1)*(isAir(wave)?(wave==7?.35:.7):1),air=isAir(wave);mob.push({air,path:air?CP:route,i:0,x:0,y:0,h,m:h,slow:0,line});spawn--;st=spawn==1?1.6:.6}
+ st-=dt;if(spawn&&st<=0){const line=spawn==1,h=mobHp(wave)*(line?4:1)*(isAir(wave)?(wave==7?.35:.7):1),air=isAir(wave);mob.push({air,path:air?CP:route,i:0,x:0,y:0,h,m:h,slow:0,line});spawn--;st=spawn==1?1.6:.6}
  for(const m of mob){if(m.pt>0){m.pt-=dt;m.h-=m.pd*dt}
   const t=m.path[m.i+1];if(!t){lives-=m.line?5:1;m.h=0;m.out=1;continue}
   const v=(m.chill>0?.45:m.slow>0?.6:1)*(wave<=10?5.3:3.8)*(m.line?.75:1)*dt;m.slow-=dt;m.weak-=dt;m.curse-=dt;m.chill-=dt;const dx=t[0]-m.x,dy=t[1]-m.y,d=Math.hypot(dx,dy);
@@ -610,8 +613,8 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  $('del').hidden=true;$('del').textContent=`돌 삭제 ${rocks.size}`;
  $('mix').hidden=!(editing()&&t&&!t.rock&&t.lv<2&&!special(t.g)&&same(t).length>=3);
  const list=editing()?recipe(t):[],sig=list.map(f=>f.join()).join('|')+sel+buffAsk;
- if($('fus').dataset?.sig!==sig){$('fus').innerHTML='';if($('fus').dataset)$('fus').dataset.sig=sig;for(const f of list){const b=document.createElement('button');b.textContent=buffAsk==f[0]+':'+sel?'⚠ 공격 안 하는 버프예요! 한 번 더 누르면 조합':G[f[0]][0]+' 조합'+(G[f[0]][5]=='buff'?' (버프·공격 안 함)':'');if(buffAsk==f[0]+':'+sel)b.style.background='#fde68a',b.style.color='#000';b.onclick=()=>{if(!editing()||cell[sel]!==t)return;if(G[f[0]][5]=='buff'&&buffAsk!=f[0]+':'+sel){buffAsk=f[0]+':'+sel;buffT=4;b.textContent='⚠ 공격 안 하는 버프예요. 한 번 더 누르면 조합';return}buffAsk='';for(const k of f.slice(1))cell[k]={rock:1};t.g=f[0];t.lv=1;t.tg=aim(t.g)};$('fus').append(b)}}
- {let nh='';if(t&&!t.rock&&!t.temp){const done=editing()?new Set(list.map(f=>f[0])):new Set();for(const [out,need] of MIX){const i=need.findIndex(([g,l])=>t.g==g&&t.lv==l);if(i<0||done.has(out))continue;const used=[];const parts=need.map(([g,l],n)=>{if(n==i)return `<span class="ndh">${nm([g,l])} ✅</span>`;const k=Object.keys(cell).find(k=>{const o=cell[k];return o!=t&&!o.temp&&!o.rock&&o.g==g&&o.lv==l&&!used.includes(k)});if(k)used.push(k);return k?`<span class="ndh">${nm([g,l])} ✅</span>`:`<span class="ndm">${nm([g,l])} ⬜</span>`});nh+=`<div class="ndr"><b>${G[out][0]}</b><br>${parts.join(' + ')}</div>`}}if(nh&&!editing())nh+='<div class="ndn">전투 중에는 조합할 수 없어요</div>';if($('nd').dataset.h!==nh){$('nd').dataset.h=nh;$('nd').innerHTML=nh}}
+ if($('fus').dataset?.sig!==sig){$('fus').innerHTML='';if($('fus').dataset)$('fus').dataset.sig=sig;for(const f of list){const b=document.createElement('button');b.textContent=buffAsk==f[0]+':'+sel?`⚠ ${TRW[f[0]]} 버프는 공격을 안 해요! 한 번 더 누르면 조합`:G[f[0]][0]+' 조합'+(G[f[0]][5]=='buff'?` (${TRW[f[0]]} 버프)`:'');if(buffAsk==f[0]+':'+sel)b.style.background='#fde68a',b.style.color='#000';b.onclick=()=>{if(!editing()||cell[sel]!==t)return;if(G[f[0]][5]=='buff'&&buffAsk!=f[0]+':'+sel){buffAsk=f[0]+':'+sel;buffT=4;b.textContent=`⚠ ${TRW[f[0]]} 버프는 공격을 안 해요! 한 번 더 누르면 조합`;return}buffAsk='';for(const k of f.slice(1))cell[k]={rock:1};t.g=f[0];t.lv=1;t.tg=aim(t.g)};$('fus').append(b)}}
+ {let nh='';if(t&&!t.rock&&!t.temp){const done=editing()?new Set(list.map(f=>f[0])):new Set();for(const [out,need] of MIX){const i=need.findIndex(([g,l])=>t.g==g&&t.lv==l);if(i<0||done.has(out))continue;const used=[];const parts=need.map(([g,l],n)=>{if(n==i)return `<span class="ndh">${nm([g,l])} ✅</span>`;const k=Object.keys(cell).find(k=>{const o=cell[k];return o!=t&&!o.temp&&!o.rock&&o.g==g&&o.lv==l&&!used.includes(k)});if(k)used.push(k);return k?`<span class="ndh">${nm([g,l])} ✅</span>`:`<span class="ndm">${nm([g,l])} ⬜</span>`});nh+=`<div class="ndr"><b>${G[out][0]}${G[out][5]=='buff'?' ('+TRW[out]+')':''}</b><br>${parts.join(' + ')}</div>`}}if(nh&&!editing())nh+='<div class="ndn">전투 중에는 조합할 수 없어요</div>';if($('nd').dataset.h!==nh){$('nd').dataset.h=nh;$('nd').innerHTML=nh}}
  $('tg').hidden=!t||t.rock||editing();if(t&&!t.rock&&!editing()){placeBubble($('tg'),t,false);$('tg').querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',(t.tg||'mob')==b.dataset.t))}
  {const cbv=t&&!t.rock&&($('fus').childElementCount>0||!$('mix').hidden||$('nd').childElementCount>0);$('cb').hidden=!cbv;if(cbv)placeBubble($('cb'),t,true)}
  {const rv=editing()&&rocks.size>0&&lastRock&&rocks.has(lastRock);$('rkb').hidden=!rv;if(rv){const s=rocks.size>1?`🗑 돌 ${rocks.size}개 삭제`:'🗑 돌 삭제';if($('rkb').textContent!==s)$('rkb').textContent=s;const [ra,rb2]=lastRock.split(',').map(Number);placeBubble($('rkb'),{a:ra,b:rb2},true)}}
